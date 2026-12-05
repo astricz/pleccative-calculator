@@ -8,12 +8,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE everyday toy: a meme taken seriously enough to compute with
-   IDEA the MS Paint sketch from the tweet: three number lines meeting at zero, scrawled in red, blue and yellow-green
-   PICTURE the Y itself, drawn large and wobbly, with the answer riding along its arm (through zero when it changes arm)
-   COLOUR Paint-canvas white (charcoal at night), black ink, red positive, blue negative, yellow-green pleccative
-   TYPE Patrick Hand for the handwriting + Atkinson Hyperlegible for working text
-   LAYOUT laptop: Y left, calculator right, rules/sign table/examples in a band below; phone: title, Y, calculator */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#15171a);--ink:light-dark(#111,#eceae4);--soft:light-dark(#5b5f66,#a4a8ae);--panel:light-dark(#f2f2f0,#1f2226);--line:light-dark(#d5d5d0,#34383e);--key:light-dark(#fff,#2a2e33);--pos:light-dark(#e3201f,#ff5a52);--neg:light-dark(#1689d6,#4cb5ff);--plc:light-dark(#6f9a00,#c4e33c);--plcfill:light-dark(#b7d92a,#c4e33c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -107,6 +101,7 @@ table.st{border-collapse:collapse;font:24px "Patrick Hand",cursive;margin:4px 0 
         <li><b>Different signs</b> play tug-of-war: the bigger one wins and keeps its sign, minus the smaller. <code>2 | 5 = |3</code>, <code>|3 − 1 = |2</code>, <code>4 | 4 = 0</code>.</li>
         <li><code>a − b</code> means <code>a + (−b)</code>, and <code>a | b</code> means <code>a + (|b)</code>.</li>
         <li>Multiplying multiplies sizes; the sign comes from the sign table. Dividing looks for the one sign that undoes it.</li>
+        <li>A sign written right against a number belongs to it: <code>|2^3</code> is <code>(|2)³</code>, which is <code>8</code> with the cyclic table. Write <code>|(2^3)</code> to sign the answer instead.</li>
         <li>Addition is <b>not associative</b>, so sums run left to right. Try the two examples on the right.</li>
       </ul>
     </div>
@@ -125,7 +120,7 @@ table.st{border-collapse:collapse;font:24px "Patrick Hand",cursive;margin:4px 0 
       <p class="note" id="histEmpty">Press = to keep a result here.</p>
     </div>
   </div>
-  <div class="wrap"><p class="foot" style="margin-top:24px">Pleccative numbers are a math meme (credited to @Kittenfacerb), not real maths. The tug-of-war addition follows a rule suggested on r/mathmemes; the sign tables are this page's own choices.</p></div>
+  <div class="wrap"><p class="foot" style="margin-top:24px">Pleccative numbers are a math meme (credited to @Kittenfacerb)</p></div>
 </section>
 
 <script>
@@ -199,15 +194,24 @@ function evaluate(src){
   }
   function prod(){
     let a=unary();
-    while(peek()==='*'||peek()==='/'){const op=eat(),b=unary();a=op==='*'?mul(a,b):div(a,b)}
+    while(['*','/','('].includes(peek())){
+      const op=eat();
+      if(op==='('){p--;a=mul(a,unary());continue}  /* 3(1|2): written-together means multiply */
+      const b=unary();a=op==='*'?mul(a,b):div(a,b);
+    }
     return a;
   }
   function unary(){
-    if(['+','-','|'].includes(peek())){const op=eat();const v=unary();return sgn(op,v)}
+    if(['+','-','|'].includes(peek())){
+      const op=eat();
+      /* a sign written straight onto a number is part of that number, so |2^3 is (|2)^3 */
+      if(/^[\d.]/.test(peek()??''))return pow(sgn(op,V('+',parseFloat(eat())),true));
+      const v=unary();return sgn(op,v);
+    }
     return pow();
   }
-  function pow(){
-    const b=prim();
+  function pow(base){
+    const b=base??prim();
     if(peek()!=='^')return b;
     eat();const e=unary();
     if(e.s!=='+'||!Number.isInteger(e.m)||e.m>64)throw Error('Powers need a whole positive exponent up to 64.');
@@ -330,7 +334,7 @@ function renderHist(){
 }
 $('hist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;inp.value=hist[+b.dataset.h][0];run()});
 
-const EX=['2 | 5 − 1','|3 + |4','−2 × −2','|3 × |3','|6 ÷ −2','(1 − 2) | 2','1 − (2 | 2)','|2^3','3 − |5'];
+const EX=['2 | 5 − 1','|3 + |4','−2 × −2','|3 × |3','|6 ÷ −2','(1 − 2) | 2','1 − (2 | 2)','|2^3','|(2^3)','3 − |5'];
 $('ex').innerHTML=EX.map(x=>`<button type="button">${esc(x)}</button>`).join('');
 $('ex').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;inp.value=b.textContent;run()});
 
