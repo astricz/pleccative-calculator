@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pleccative Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday toy: a meme taken seriously enough to compute with
+   IDEA the MS Paint sketch from the tweet: three number lines meeting at zero, scrawled in red, blue and yellow-green
+   PICTURE the Y itself, drawn large and wobbly, with the answer riding along its arm (through zero when it changes arm)
+   COLOUR Paint-canvas white (charcoal at night), black ink, red positive, blue negative, yellow-green pleccative
+   TYPE Patrick Hand for the handwriting + Atkinson Hyperlegible for working text
+   LAYOUT laptop: Y left, calculator right, rules/sign table/examples in a band below; phone: title, Y, calculator */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15171a);--ink:light-dark(#111,#eceae4);--soft:light-dark(#5b5f66,#a4a8ae);--panel:light-dark(#f2f2f0,#1f2226);--line:light-dark(#d5d5d0,#34383e);--key:light-dark(#fff,#2a2e33);--pos:light-dark(#e3201f,#ff5a52);--neg:light-dark(#1689d6,#4cb5ff);--plc:light-dark(#6f9a00,#c4e33c);--plcfill:light-dark(#b7d92a,#c4e33c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hand{font-family:"Patrick Hand","Comic Sans MS",cursive}
+h1{font:400 clamp(36px,5vw,52px)/1.05 "Patrick Hand",cursive;letter-spacing:-.01em;margin:0}
+h1 .p{color:var(--pos)}h1 .n{color:var(--neg)}h1 .l{color:var(--plc)}
+.lede{margin:6px 0 0;color:var(--soft);max-width:62ch}
+.top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:stretch;margin-top:18px}
+.fig{position:relative;min-height:460px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+.calc{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+label.lab{font-size:14px;color:var(--soft)}
+#expr{width:100%;font:24px/1.3 "Patrick Hand",cursive;padding:10px 12px;border:2px solid var(--ink);border-radius:10px;background:var(--bg);color:var(--ink)}
+#expr:focus-visible,button:focus-visible{outline:3px solid var(--neg);outline-offset:2px}
+.res{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+#out{font:400 clamp(56px,8vw,84px)/1 "Patrick Hand",cursive;white-space:nowrap}
+#arm{font-size:15px;color:var(--soft)}
+#err{color:var(--pos);font-size:15px;min-height:1.2em;margin:0}
+#steps{margin:0;padding-left:1.3em;font-size:14px;max-height:7.4em;overflow:auto;color:var(--soft)}
+#steps b{color:var(--ink);font-weight:700}
+.pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pad button{min-height:48px;font:22px "Patrick Hand",cursive;border:1px solid var(--line);border-bottom-width:3px;border-radius:10px;background:var(--key);color:var(--ink);cursor:pointer}
+.pad button:hover{border-color:var(--soft)}
+.pad button:active{transform:translateY(2px);border-bottom-width:1px}
+.pad .sp{color:var(--pos)}.pad .sn{color:var(--neg)}.pad .sl{color:var(--plc)}
+.pad .eq{grid-column:span 3;background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.low{border-top:1px solid var(--line);background:var(--panel)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3vw,36px)}
+h2{font:400 28px/1.1 "Patrick Hand",cursive;margin:0 0 8px}
+.cols p,.cols li{font-size:15px}
+.cols ul{padding-left:1.1em;margin:0}
+code{font:inherit;font-weight:700;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:0 4px;white-space:nowrap}
+table.st{border-collapse:collapse;font:24px "Patrick Hand",cursive;margin:4px 0 10px}
+.st th,.st td{width:56px;height:48px;text-align:center;border:1px solid var(--line)}
+.st th{font-weight:400;color:var(--soft);background:var(--bg)}
+.st td button{width:100%;height:100%;font:inherit;border:0;background:var(--key);color:inherit;cursor:pointer}
+.st td button:hover{background:color-mix(in srgb,var(--key),var(--ink) 8%)}
+.st td.lock{background:var(--bg);opacity:.75}
+.c-p{color:var(--pos)}.c-n{color:var(--neg)}.c-l{color:var(--plc)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;font:20px "Patrick Hand",cursive;padding:4px 12px;border:1px solid var(--line);border-radius:22px;background:var(--bg);color:var(--ink);cursor:pointer}
+.chips button:hover{border-color:var(--ink)}
+.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.note{font-size:14px;color:var(--soft);margin:10px 0 0}
+#hist{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:4px}
+#hist button{width:100%;min-height:40px;text-align:left;display:flex;justify-content:space-between;gap:10px;font:20px "Patrick Hand",cursive;border:0;border-bottom:1px dashed var(--line);background:none;color:var(--ink);cursor:pointer;padding:4px 2px}
+#hist .r{white-space:nowrap}
+.foot{font-size:14px;color:var(--soft)}
+.foot a{color:inherit}
+@media(max-width:900px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}.cols>div:last-child{grid-column:1/-1}}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}.fig{min-height:360px}}
+@media(max-width:600px){.cols{grid-template-columns:minmax(0,1fr)}.fig{min-height:320px}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:0">
+  <div class="wrap">
+    <h1>Pleccative calculator</h1>
+    <p class="lede">Numbers come in three signs now: positive, negative and pleccative (written <code>|3</code>). Type a sum and watch the answer land on its arm.</p>
+  </div>
+</header>
+
+<main class="band" style="padding-top:0">
+  <div class="wrap top">
+    <div class="fig" id="fig"><svg id="y" role="img" aria-label="Y-shaped number line with positive, negative and pleccative arms"></svg></div>
+
+    <section class="calc" aria-label="Calculator">
+      <div>
+        <label class="lab" for="expr">Expression</label>
+        <input id="expr" autocomplete="off" spellcheck="false" inputmode="none" value="2 | 5 − 1">
+      </div>
+      <div class="res"><span id="out" class="c-l">|2</span><span id="arm">on the pleccative arm</span></div>
+      <p id="err" role="status"></p>
+      <ol id="steps"></ol>
+      <div class="pad" id="pad"></div>
+    </section>
+  </div>
+</main>
+
+<section class="band low">
+  <div class="wrap cols">
+    <div>
+      <h2>How it works</h2>
+      <ul>
+        <li><b>Same sign</b> adds up: <code>|2 + |3 = |5</code>.</li>
+        <li><b>Different signs</b> play tug-of-war: the bigger one wins and keeps its sign, minus the smaller. <code>2 | 5 = |3</code>, <code>|3 − 1 = |2</code>, <code>4 | 4 = 0</code>.</li>
+        <li><code>a − b</code> means <code>a + (−b)</code>, and <code>a | b</code> means <code>a + (|b)</code>.</li>
+        <li>Multiplying multiplies sizes; the sign comes from the sign table. Dividing looks for the one sign that undoes it.</li>
+        <li>Addition is <b>not associative</b>, so sums run left to right. Try the two examples on the right.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Sign table</h2>
+      <p style="margin:0">Row × column. Tap a cell to change what two signs make. <code>+</code> stays the identity.</p>
+      <table class="st" id="st" aria-label="Sign multiplication table"></table>
+      <div class="chips" id="presets"></div>
+      <p class="note" id="presetNote"></p>
+    </div>
+    <div>
+      <h2>Try these</h2>
+      <div class="chips" id="ex"></div>
+      <h2 style="margin-top:18px">History</h2>
+      <ul id="hist"></ul>
+      <p class="note" id="histEmpty">Press = to keep a result here.</p>
+    </div>
+  </div>
+  <div class="wrap"><p class="foot" style="margin-top:24px">Pleccative numbers are a math meme (credited to @Kittenfacerb), not real maths. The tug-of-war addition follows a rule suggested on r/mathmemes; the sign tables are this page's own choices.</p></div>
+</section>
+
+<script>
+{
+const S=['+','-','|'];
+const SYM={'+':'+','-':'−','|':'|'};
+const NAME={'+':'positive','-':'negative','|':'pleccative'};
+const CLS={'+':'c-p','-':'c-n','|':'c-l'};
+const VAR={'+':'--pos','-':'--neg','|':'--plc'};
+const PRESETS={
+  cyclic:{name:'Cyclic',t:{'-':{'-':'|','|':'+'},'|':{'-':'+','|':'-'}},note:'Each sign is a third of a turn: − · − = |, | · | = −, − · | = +. Associative, and every number has an inverse.'},
+  squares:{name:'Squares to +',t:{'-':{'-':'+','|':'|'},'|':{'-':'|','|':'+'}},note:'Keeps − · − = + like normal maths. The price: (− · |) · | ≠ − · (| · |), so multiplication stops being associative.'},
+  pleccy:{name:'Pleccative wins',t:{'-':{'-':'+','|':'|'},'|':{'-':'|','|':'|'}},note:'Anything touched by | turns pleccative. Division by a pleccative number becomes ambiguous.'}
+};
+let table, preset;
+function setTable(k){preset=k;const p=PRESETS[k].t;table={'+':{'+':'+','-':'-','|':'|'},'-':{'+':'-','-':p['-']['-'],'|':p['-']['|']},'|':{'+':'|','-':p['|']['-'],'|':p['|']['|']}}}
+const store={get(k){try{return JSON.parse(localStorage.getItem('plc-'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('plc-'+k,JSON.stringify(v))}catch(e){}}};
+
+setTable('cyclic');
+const saved=store.get('table');
+if(saved&&saved.t){table=saved.t;preset=saved.p||null}
+
+/* ---------- numbers ---------- */
+const fix=x=>Math.round(x*1e10)/1e10;
+const V=(s,m)=>{m=fix(m);return m===0?{s:'+',m:0}:{s,m}};
+const num=m=>String(parseFloat(m.toPrecision(12)));
+const fmt=(v,plus)=>v.m===0?'0':(v.s==='+'?(plus?'+':''):SYM[v.s])+num(v.m);
+let steps=[];
+function add(x,y){
+  let r,why;
+  if(x.m===0||y.m===0){r=x.m===0?y:x;why='adding zero changes nothing'}
+  else if(x.s===y.s){r=V(x.s,x.m+y.m);why='same arm, sizes add'}
+  else if(x.m===y.m){r=V('+',0);why='equal tug, they cancel'}
+  else{const w=x.m>y.m?x:y,l=w===x?y:x;r=V(w.s,w.m-l.m);why=`${NAME[w.s]} ${num(w.m)} out-pulls ${NAME[l.s]} ${num(l.m)}`}
+  steps.push([`${fmt(x)} + ${fmt(y)}`,r,why]);return r;
+}
+function sgn(op,v,silent){
+  const r=v.m===0?v:V(table[op][v.s],v.m);
+  if(!silent&&op!=='+')steps.push([`${SYM[op]}(${fmt(v)})`,r,`${SYM[op]} · ${SYM[v.s]} = ${SYM[table[op][v.s]]}`]);
+  return r;
+}
+function mul(x,y){
+  const r=V(table[x.s][y.s],x.m*y.m);
+  steps.push([`${fmt(x)} × ${fmt(y)}`,r,`${SYM[x.s]} · ${SYM[y.s]} = ${SYM[table[x.s][y.s]]}`]);return r;
+}
+function div(x,y){
+  if(y.m===0)throw Error('Dividing by zero is undefined on every arm.');
+  if(x.m===0){steps.push([`0 ÷ ${fmt(y)}`,x,'zero stays zero']);return x}
+  const ok=S.filter(s=>table[s][y.s]===x.s);
+  if(!ok.length)throw Error(`No sign s makes s · ${SYM[y.s]} = ${SYM[x.s]} in this sign table.`);
+  if(ok.length>1)throw Error(`Ambiguous: ${ok.map(s=>SYM[s]).join(' and ')} both work for s · ${SYM[y.s]} = ${SYM[x.s]}.`);
+  const r=V(ok[0],x.m/y.m);
+  steps.push([`${fmt(x)} ÷ ${fmt(y)}`,r,`${SYM[ok[0]]} · ${SYM[y.s]} = ${SYM[x.s]}`]);return r;
+}
+
+/* ---------- parser ---------- */
+function tokenize(src){
+  const t=[],re=/\s*(\d+\.?\d*|\.\d+|[-−+|*×·/÷^()])/y;let m,i=0;
+  src=src.replace(/\s+$/,'');
+  while(i<src.length){re.lastIndex=i;m=re.exec(src);if(!m)throw Error(`I don't know what "${src.slice(i).trim()[0]}" means here.`);t.push(m[1].replace('−','-').replace(/[×·]/,'*').replace('÷','/'));i=re.lastIndex}
+  return t;
+}
+function evaluate(src){
+  steps=[];const t=tokenize(src);let p=0;
+  if(!t.length)throw Error('');
+  const peek=()=>t[p],eat=()=>t[p++];
+  function sum(){
+    let a=prod();
+    while(['+','-','|'].includes(peek())){const op=eat(),b=prod();a=add(a,sgn(op,b,true))}
+    return a;
+  }
+  function prod(){
+    let a=unary();
+    while(peek()==='*'||peek()==='/'){const op=eat(),b=unary();a=op==='*'?mul(a,b):div(a,b)}
+    return a;
+  }
+  function unary(){
+    if(['+','-','|'].includes(peek())){const op=eat();const v=unary();return sgn(op,v)}
+    return pow();
+  }
+  function pow(){
+    const b=prim();
+    if(peek()!=='^')return b;
+    eat();const e=unary();
+    if(e.s!=='+'||!Number.isInteger(e.m)||e.m>64)throw Error('Powers need a whole positive exponent up to 64.');
+    let r=V('+',1);for(let i=0;i<e.m;i++)r=V(table[r.s][b.s],r.m*b.m);
+    steps.push([`${fmt(b)}^${num(e.m)}`,r,'repeated multiplying']);return r;
+  }
+  function prim(){
+    const k=eat();
+    if(k===undefined)throw Error('The sum ends too early.');
+    if(k==='('){const v=sum();if(eat()!==')')throw Error('A bracket is missing its ")".');return v}
+    if(/^[\d.]/.test(k))return V('+',parseFloat(k));
+    throw Error(`Didn't expect "${k}" there.`);
+  }
+  const v=sum();
+  if(p<t.length)throw Error(`Didn't expect "${t[p]}" there.`);
+  return v;
+}
+
+/* ---------- drawing ---------- */
+const svg=document.getElementById('y');
+const DIR={'+':[Math.cos(-Math.PI/6),Math.sin(-Math.PI/6)],'-':[-Math.cos(Math.PI/6),-.5],'|':[0,1]};
+const OUT={'+':[.5,.866],'-':[-.5,.866],'|':[1,0]};
+let G={},cur=V('|',2),shown=cur,anim=null;
+function nice(x){const e=10**Math.floor(Math.log10(x)),f=x/e;return (f<=1?1:f<=2?2:f<=5?5:10)*e}
+function wob(x1,y1,x2,y2,seed){let s=seed,pts=[],n=14;for(let i=0;i<=n;i++){s=s*16807%2147483647;const j=i===0||i===n?0:((s/2147483647)-.5)*2.4,t=i/n;pts.push(`${(x1+(x2-x1)*t+j*(y2-y1)/Math.hypot(x2-x1,y2-y1)).toFixed(1)},${(y1+(y2-y1)*t-j*(x2-x1)/Math.hypot(x2-x1,y2-y1)).toFixed(1)}`)}return pts.join(' ')}
+function draw(){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  const narrow=W<520,mt=narrow?62:78,mb=narrow?46:56,mx=narrow?20:56;
+  const L=Math.max(60,Math.min((H-mt-mb)/1.5,(W-2*mx)/(2*Math.cos(Math.PI/6))));
+  const cx=W/2,cy=mt+L/2+((H-mt-mb)-1.5*L)/2;
+  const top=Math.max(4,cur.m*1.15),step=nice(top/(narrow?3:4.2)),max=Math.ceil(top/step)*step;
+  G={cx,cy,L,max};
+  let h='';const lab=narrow?16:20;
+  for(const s of S){
+    const [dx,dy]=DIR[s],ex=cx+dx*(L+14),ey=cy+dy*(L+14),col=`var(${VAR[s]})`;
+    h+=`<polyline points="${wob(cx,cy,ex,ey,S.indexOf(s)*97+11)}" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round"/>`;
+    const px=-dy,py=dx,[ox,oy]=OUT[s];
+    for(let v=step;v<=max+1e-9;v+=step){
+      const x=cx+dx*v/max*L,y=cy+dy*v/max*L;
+      h+=`<line x1="${x-px*9}" y1="${y-py*9}" x2="${x+px*9}" y2="${y+py*9}" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/>`;
+      h+=`<text x="${x-ox*26}" y="${y-oy*26+6}" text-anchor="middle" fill="${col}" font-family="Patrick Hand,cursive" font-size="${lab}">${SYM[s]}${num(v)}</text>`;
+    }
+    const fs=narrow?24:32,name=NAME[s][0].toUpperCase()+NAME[s].slice(1);
+    const nx=s==='|'?cx:Math.max(fs*2.2,Math.min(W-fs*2.2,cx+dx*(L+14))),ny=s==='|'?cy+L+14+fs:cy+dy*(L+14)-fs*1.1;
+    h+=`<text x="${nx}" y="${ny}" text-anchor="middle" fill="${col}" font-family="Patrick Hand,cursive" font-size="${fs}">${name}</text>`;
+  }
+  h+=`<circle cx="${cx}" cy="${cy}" r="4" fill="var(--ink)"/><text x="${cx+12}" y="${cy+6}" fill="var(--soft)" font-family="Patrick Hand,cursive" font-size="${lab}">0</text>`;
+  h+=`<g id="dot"><circle r="13" stroke="var(--ink)" stroke-width="2.5"/><text id="dotT" font-family="Patrick Hand,cursive" font-size="${narrow?26:32}" stroke-width="6"></text></g>`;
+  svg.innerHTML=h;placeDot(shown);
+}
+function placeDot(v){
+  const g=svg.querySelector('#dot');if(!g||!G.L)return;
+  const [dx,dy]=DIR[v.s],r=Math.min(v.m,G.max)/G.max*G.L,x=G.cx+dx*r,y=G.cy+dy*r;
+  g.setAttribute('transform',`translate(${x},${y})`);
+  const c=g.querySelector('circle');c.setAttribute('fill',v.m===0?'var(--bg)':`var(${v.s==='|'?'--plcfill':VAR[v.s]})`);
+  const t=g.querySelector('text');t.textContent=fmt(cur);
+  t.setAttribute('fill',cur.m===0?'var(--ink)':`var(${VAR[cur.s]})`);
+  const [ox,oy]=OUT[v.s];
+  t.setAttribute('text-anchor',ox>0?'start':'end');
+  t.setAttribute('x',ox*24);t.setAttribute('y',oy*24+10);
+}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+const still=matchMedia('(prefers-reduced-motion: reduce)');
+function moveTo(v){
+  const from=shown;cur=v;draw();
+  if(still.matches){shown=v;placeDot(v);return}
+  cancelAnimationFrame(anim);const t0=performance.now(),D=700;
+  const tick=now=>{
+    let k=Math.min(1,(now-t0)/D);k=k<.5?2*k*k:1-((-2*k+2)**2)/2;
+    let p;
+    if(from.s===v.s||from.m===0||v.m===0){const s=v.m===0?from.s:v.s;p={s,m:from.m+(v.m-from.m)*k}}
+    else{const tot=from.m+v.m,d=k*tot;p=d<from.m?{s:from.s,m:from.m-d}:{s:v.s,m:d-from.m}}
+    shown=p;placeDot(p);
+    if(k<1)anim=requestAnimationFrame(tick);else{shown=v;placeDot(v)}
+  };anim=requestAnimationFrame(tick);
+}
+
+/* ---------- ui ---------- */
+const $=id=>document.getElementById(id);
+const inp=$('expr'),out=$('out'),arm=$('arm'),err=$('err'),stepsEl=$('steps');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let last=null;
+function run(){
+  try{
+    const v=evaluate(inp.value);last=v;
+    out.textContent=fmt(v);out.className=v.m===0?'':CLS[v.s];
+    arm.textContent=v.m===0?'right at the middle':`on the ${NAME[v.s]} arm`;
+    err.textContent='';
+    stepsEl.innerHTML=steps.map(([e,r,w])=>`<li>${esc(e)} = <b>${esc(fmt(r))}</b> <span>(${esc(w)})</span></li>`).join('');
+    if(v.s!==cur.s||v.m!==cur.m)moveTo(v);
+    out.style.opacity=1;
+  }catch(e){last=null;err.textContent=e.message;stepsEl.innerHTML='';out.style.opacity=.3}
+  store.set('expr',inp.value);
+}
+const KEYS=[['C','clear'],['⌫','back'],['(','('],[')',')'],['7'],['8'],['9'],['÷',' ÷ '],['4'],['5'],['6'],['×',' × '],['1'],['2'],['3'],['−',' − ','sn'],['0'],['.'],['|',' | ','sl'],['+',' + ','sp'],['^','^'],['=','eq','eq']];
+$('pad').innerHTML=KEYS.map((k,i)=>`<button type="button" data-i="${i}" class="${k[2]||''}" aria-label="${k[1]==='back'?'Backspace':k[1]==='clear'?'Clear':k[0]}">${k[0]}</button>`).join('');
+$('pad').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const k=KEYS[+b.dataset.i],a=k[1]??k[0];
+  if(a==='clear')inp.value='';
+  else if(a==='back')inp.value=inp.value.replace(/\s*\S\s*$/,'');
+  else if(a==='eq'){if(last){pushHist(inp.value,last);inp.value=fmt(last)}}
+  else{
+    const st=inp.selectionStart??inp.value.length,en=inp.selectionEnd??st;
+    const unary=/^ [−|+] $/.test(a)&&/(^|[(÷×−|+^]\s*)$/.test(inp.value.slice(0,st));
+    const ins=unary?a.trim():a;
+    inp.value=inp.value.slice(0,st)+ins+inp.value.slice(en);
+    const pos=st+ins.length;try{inp.setSelectionRange(pos,pos)}catch(_){}
+  }
+  run();
+});
+inp.addEventListener('input',run);
+inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&last){pushHist(inp.value,last);inp.value=fmt(last);run()}});
+inp.addEventListener('pointerdown',()=>{inp.setAttribute('inputmode','text')});
+
+let hist=store.get('hist')||[];
+function pushHist(e,v){if(fmt(v)===e.trim())return;hist.unshift([e,fmt(v),v.s]);hist=hist.slice(0,8);store.set('hist',hist);renderHist()}
+function renderHist(){
+  $('hist').innerHTML=hist.map((h,i)=>`<li><button type="button" data-h="${i}"><span>${esc(h[0])}</span><span class="r ${CLS[h[2]]||''}">= ${esc(h[1])}</span></button></li>`).join('');
+  $('histEmpty').hidden=hist.length>0;
+}
+$('hist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;inp.value=hist[+b.dataset.h][0];run()});
+
+const EX=['2 | 5 − 1','|3 + |4','−2 × −2','|3 × |3','|6 ÷ −2','(1 − 2) | 2','1 − (2 | 2)','|2^3','3 − |5'];
+$('ex').innerHTML=EX.map(x=>`<button type="button">${esc(x)}</button>`).join('');
+$('ex').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;inp.value=b.textContent;run()});
+
+function renderTable(){
+  let h='<tr><th>×</th>'+S.map(s=>`<th class="${CLS[s]}">${SYM[s]}</th>`).join('')+'</tr>';
+  for(const r of S){h+=`<tr><th class="${CLS[r]}">${SYM[r]}</th>`;for(const c of S){const v=table[r][c];h+=(r==='+'||c==='+')?`<td class="lock ${CLS[v]}">${SYM[v]}</td>`:`<td><button type="button" class="${CLS[v]}" data-r="${r}" data-c="${c}" aria-label="${NAME[r]} times ${NAME[c]} is ${NAME[v]}">${SYM[v]}</button></td>`}h+='</tr>'}
+  $('st').innerHTML=h;
+  $('presets').innerHTML=Object.entries(PRESETS).map(([k,p])=>`<button type="button" data-p="${k}" class="${preset===k?'on':''}">${p.name}</button>`).join('');
+  $('presetNote').textContent=preset?PRESETS[preset].note:'Custom table. Some sums may lose associativity or make division ambiguous.';
+  store.set('table',{t:table,p:preset});
+}
+$('st').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const {r,c}=b.dataset;table[r][c]=S[(S.indexOf(table[r][c])+1)%3];preset=Object.keys(PRESETS).find(k=>{const t=PRESETS[k].t;return ['-','|'].every(a=>['-','|'].every(z=>t[a][z]===table[a][z]))})||null;renderTable();run()});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setTable(b.dataset.p);renderTable();run()});
+
+const se=store.get('expr');if(typeof se==='string')inp.value=se;
+renderTable();renderHist();
+try{const v=evaluate(inp.value);cur=v;shown=v}catch(e){}
+draw();run();
+}
+</script>
+</body>
+</html>
